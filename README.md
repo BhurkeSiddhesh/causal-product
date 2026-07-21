@@ -37,6 +37,43 @@ players who were going to stay anyway. This dataset is fully simulated with a
 
 ---
 
+## Real data: the $1,794 that a naive comparison turned into -$15,205
+
+Simulated ground truth is convincing, but it's still ground truth you chose.
+So `causal-product` also ships the classic **LaLonde / Dehejia-Wahba
+job-training dataset** — real people from the National Supported Work
+Demonstration, a 1970s randomized experiment. Because assignment to training
+was *actually randomized*, the treated-minus-control difference among NSW
+participants is a genuine experimental benchmark: **+$1,794** in 1978
+earnings. Real, not simulated.
+
+LaLonde (1986) then asked what happens if you don't have that randomized
+control group, and instead compare NSW's treated workers to an observational
+pool of workers drawn from a national survey (PSID) — the situation most
+product and policy analysts are actually in:
+
+```
+Naive treated-minus-control  (PSID pool) : -$15,205   <- wrong sign entirely
+Matched causal effect (ATT, after PSM)   : +$1,830
+Real experimental RCT benchmark          : +$1,794    <- ground truth, not simulated
+```
+
+The naive comparison is not just biased, it's biased enough to flip the sign
+of a program that experimentally *raised* earnings — PSID's comparison
+workers are older and more established for reasons that have nothing to do
+with the training program. After restricting to the region of common support
+and propensity-score matching, the estimate lands within **$36 (2%)** of the
+real experimental result. Run it yourself:
+
+```bash
+python3 examples/lalonde_psm_demo.py
+```
+
+No network access needed — the raw data is bundled in `data/lalonde/`
+(sourced from [NBER](https://users.nber.org/~rdehejia/data/)).
+
+---
+
 ## Install
 
 ```bash
@@ -51,8 +88,9 @@ the normal CDF uses `math.erf`, and only Love plots need matplotlib.
 ## Quickstart
 
 ```bash
-python3 examples/gaming_psm_demo.py     # the full 23% -> 8% story
-python3 -m pytest tests/ -q             # hermetic, seeded tests
+python3 examples/gaming_psm_demo.py     # the full 23% -> 8% story (synthetic)
+python3 examples/lalonde_psm_demo.py    # the real -$15,205 -> +$1,830 story
+python3 -m pytest tests/ -q             # hermetic, seeded tests, no network needed
 ```
 
 ## API in 30 seconds
@@ -115,6 +153,7 @@ critical_gamma(treated_outcomes, control_outcomes)     # how much hidden bias
 | `sensitivity` | Rosenbaum bounds — how strong would an unobserved confounder have to be to explain the result away. |
 | `CausalReport` | Auto-narrator turning the analysis into a plain-English, CFO-readable summary. |
 | `data/generate_gaming_dataset.py` | Seeded 50k-player synthetic dataset with a known +8% effect and a ~23% naive gap. |
+| `data/lalonde.py` | Real NSW/PSID job-training data (Dehejia-Wahba) with a genuine experimental benchmark, plus common-support trimming. |
 
 ## Covariate balance is the whole game
 
@@ -133,6 +172,11 @@ above **1.1 SMD** and land under **0.05** after a tight-caliper match.
   size for stricter balance (the demo uses `0.05`).
 - **No free lunch.** Matching only adjusts for *observed* confounders — hence
   the Rosenbaum-bounds sensitivity analysis for the unobserved ones.
+- **Common support.** If the comparison pool contains units with no
+  comparable treated counterpart (e.g. LaLonde's PSID pool, full of workers
+  who look nothing like any NSW enrollee), matching against them anyway is a
+  well-known failure mode. `data/lalonde.py`'s `restrict_common_support()`
+  trims to the propensity-score range the treated group actually occupies.
 
 ## License
 

@@ -26,6 +26,12 @@ from data.generate_gaming_dataset import (  # noqa: E402
     encode_covariates,
     generate_gaming_dataset,
 )
+from data.lalonde import (  # noqa: E402
+    covariate_columns as lalonde_covariate_columns,
+    experimental_benchmark,
+    load_lalonde,
+    restrict_common_support,
+)
 
 TOL_NAIVE_TARGET = 0.23
 
@@ -146,6 +152,47 @@ def test_did_recovers_known_effect():
     df = pd.DataFrame(rows)
     did = DifferenceInDifferences().fit(df, outcome="y", treatment="grp", post="post")
     assert abs(did.att - true_att) < 0.5
+
+
+
+# ---------------------------------------------------------------------------
+# Real data: LaLonde / Dehejia-Wahba (bundled locally, no network access)
+# ---------------------------------------------------------------------------
+def test_lalonde_naive_gap_has_wrong_sign():
+    # The uncorrected observational comparison (NSW treated vs the PSID pool)
+    # is not just biased -- it's biased enough to flip the sign of a program
+    # that experimentally raised earnings.
+    df = load_lalonde(comparison="psid")
+    naive = (
+        df.loc[df.treat == 1, "re78"].mean() - df.loc[df.treat == 0, "re78"].mean()
+    )
+    assert naive < -5000, f"expected a large negative naive gap, got {naive:.0f}"
+
+
+def test_lalonde_experimental_benchmark_is_positive():
+    # Ground truth from the actual randomized experiment (not simulated).
+    benchmark = experimental_benchmark()
+    assert 1000 < benchmark < 3000, f"benchmark out of expected range: {benchmark:.0f}"
+
+
+def test_lalonde_matched_att_recovers_benchmark_better_than_naive():
+    df = load_lalonde(comparison="psid")
+    covariates = lalonde_covariate_columns()
+    trimmed = restrict_common_support(df, covariates)
+
+    m = PropensityMatcher(caliper=0.2, n_bootstrap=200, random_state=42)
+    m.fit(trimmed, treatment="treat", outcome="re78", covariates=covariates)
+
+    benchmark = experimental_benchmark()
+    naive_full = (
+        df.loc[df.treat == 1, "re78"].mean() - df.loc[df.treat == 0, "re78"].mean()
+    )
+    naive_err = abs(naive_full - benchmark)
+    matched_err = abs(m.ate - benchmark)
+    assert matched_err < naive_err
+    # Matching (after common-support trimming) should land within roughly
+    # $1,000 of the real experimental benchmark, not just "less wrong".
+    assert matched_err < 1000, f"matched ATT {m.ate:.0f} vs benchmark {benchmark:.0f}"
 
 
 def test_parallel_trends_check():
