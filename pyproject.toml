@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "causal_product"
+version = "0.1.0"
+description = "A compact, product-focused causal-inference toolkit: propensity matching, DiD, sensitivity analysis, and a plain-English auto-narrator."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Siddhesh Bhurke" }]
+keywords = ["causal-inference", "propensity-score", "matching", "difference-in-differences", "data-science"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering",
+]
+dependencies = [
+    "numpy>=1.23",
+    "pandas>=1.5",
+]
+
+[project.optional-dependencies]
+# Preferred but optional; the package degrades gracefully without them.
+full = ["scikit-learn>=1.1", "scipy>=1.9", "matplotlib>=3.5"]
+dev = ["pytest>=7.0"]
+
+[tool.setuptools]
+packages = ["causal_product"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

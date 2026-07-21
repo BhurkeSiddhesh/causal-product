@@ -1,0 +1,12 @@
+# Core (required)
+numpy>=1.23
+pandas>=1.5
+
+# Preferred but optional -- the toolkit degrades gracefully without them:
+#   scikit-learn : uses sklearn LogisticRegression if present, else a
+#                  built-in numpy IRLS fallback.
+#   scipy        : not required; normal CDF is computed via math.erf.
+#   matplotlib   : only needed for plot_balance() Love plots.
+scikit-learn>=1.1
+scipy>=1.9
+matplotlib>=3.5
